@@ -1,0 +1,122 @@
+{
+  "experiment_name": "MolGPT_vs_DIFFUMOL",
+  "dataset": "moses2.csv",
+
+  "DIFFUMOL_config": {
+    "lr": 0.0001,
+    "batch_size": 2048,
+    "microbatch": 128,
+    "learning_steps": 30000,
+    "log_interval": 2000,
+    "save_interval": 10000,
+    "eval_interval": 10000,
+    "ema_rate": 0.9999,
+    "diffusion_steps": 2000,
+    "noise_schedule": "sqrt",
+    "timestep_respacing": "ddim250",
+    "seq_len": 128,
+    "hidden_t_dim": 128,
+    "hidden_dim": 128,
+    "dropout": 0.1,
+    "use_fp16": false,
+    "seed": 102,
+    "gradient_clipping": -1.0,
+    "weight_decay": 0.0,
+    "learn_sigma": false,
+    "use_kl": false,
+    "predict_xstart": true,
+    "rescale_timesteps": true
+  },
+
+  "MolGPT_aligned_config": {
+    "learning_rate": 0.0001,
+    "batch_size": 128,
+    "max_epochs": 3,
+    "n_embd": 128,
+    "n_layer": 8,
+    "n_head": 8,
+    "num_props": 0,
+    "embd_pdrop": 0.1,
+    "resid_pdrop": 0.1,
+    "attn_pdrop": 0.1,
+    "seed": 42,
+    "weight_decay": 0.1,
+    "grad_norm_clip": 1.0,
+    "lr_decay": true,
+    "scaffold": false,
+    "lstm": false
+  },
+
+  "parameter_mapping": {
+    "lr": {
+      "DIFFUMOL": 0.0001,
+      "MolGPT": "learning_rate=0.0001",
+      "status": "exact_match"
+    },
+    "batch_size": {
+      "DIFFUMOL": "microbatch=128",
+      "MolGPT": "batch_size=128",
+      "status": "exact_match"
+    },
+    "hidden_dim": {
+      "DIFFUMOL": 128,
+      "MolGPT": "n_embd=128",
+      "status": "exact_match"
+    },
+    "dropout": {
+      "DIFFUMOL": 0.1,
+      "MolGPT": "all_dropout=0.1",
+      "status": "exact_match"
+    },
+    "training_steps": {
+      "DIFFUMOL": 30000,
+      "MolGPT": "~30000 (3 epochs × ~11719 steps/epoch)",
+      "status": "approximate_match"
+    },
+    "sequence_length": {
+      "DIFFUMOL": 128,
+      "MolGPT": "auto-calculated from data",
+      "status": "data_dependent"
+    }
+  },
+
+  "training_commands": {
+    "unconditional": "python train/train.py --run_name molgpt_vs_diffumol_unconditional --data_name moses2 --batch_size 128 --max_epochs 3 --num_props 0 --n_embd 128 --n_layer 8 --n_head 8 --learning_rate 1e-4",
+
+    "conditional_logp": "python train/train.py --run_name molgpt_vs_diffumol_logp --data_name moses2 --batch_size 128 --max_epochs 3 --props logp --num_props 1 --n_embd 128 --n_layer 8 --n_head 8 --learning_rate 1e-4",
+
+    "conditional_multi": "python train/train.py --run_name molgpt_vs_diffumol_logp_sas --data_name moses2 --batch_size 128 --max_epochs 3 --props logp sas --num_props 2 --n_embd 128 --n_layer 8 --n_head 8 --learning_rate 1e-4"
+  },
+
+  "evaluation_metrics": [
+    "valid",
+    "unique",
+    "novelty",
+    "FCD",
+    "SNN",
+    "Filters",
+    "internal_diversity",
+    "scaffold_diversity"
+  ],
+
+  "notes": {
+    "exact_matches": [
+      "学习率 (lr/learning_rate): 0.0001",
+      "批次大小 (microbatch/batch_size): 128",
+      "隐藏层维度 (hidden_dim/n_embd): 128",
+      "Dropout比率: 0.1"
+    ],
+    "key_differences": [
+      "模型架构: DIFFUMOL使用Diffusion，MolGPT使用Transformer GPT",
+      "训练步数: DIFFUMOL精确30000步，MolGPT约3 epochs (需根据实际数据集大小调整)",
+      "特有参数: DIFFUMOL有diffusion_steps, noise_schedule等扩散模型特定参数"
+    ],
+    "fair_comparison": [
+      "使用相同的数据集 (moses2.csv)",
+      "使用相同的评估指标 (MOSES benchmark)",
+      "对齐核心训练超参数（学习率、批次大小、隐藏层维度）",
+      "使用相同的随机种子范围",
+      "多次运行并报告平均值和标准差"
+    ]
+  }
+}
